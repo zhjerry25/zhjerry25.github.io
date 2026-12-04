@@ -1,0 +1,16 @@
+---
+import type { Lang } from "../../i18n/utils";
+import { itemURL, type Entry } from "../../utils/oi/model";
+import { copy } from "./copy";
+interface Props { entries: Entry[]; base: string; lang: Lang }
+const { entries, base, lang } = Astro.props;
+---
+<ul class="oi-list">
+  {entries.map(entry => <li data-oi-row data-tags={JSON.stringify(entry.tags)}>
+    <div><a class="oi-entry" href={itemURL(base, entry.path)}>{entry.title}</a>
+      {entry.tags.length > 0 && <div class="oi-row-tags">{entry.tags.map(tag =>
+        <span class="oi-tag">#{tag}</span>)}</div>}
+    </div>
+    <small>{entry.date?.slice(0, 10) ?? copy[lang].pending}</small>
+  </li>)}
+</ul>

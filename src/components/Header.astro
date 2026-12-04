@@ -1,5 +1,6 @@
 ---
 import Menu from "./Menu.astro";
+import { copy as oiCopy } from "./oi/copy";
 import { getAlternatePath, type Lang } from "../i18n/utils";
 import type { Translations } from "../i18n/types";
 
@@ -14,6 +15,9 @@ const { pageTitle, lang, t, isHome = false } = Astro.props;
 
 const ROUTE_LABELS: Record<string, string> = {
   "/": t.header.breadcrumbHome,
+  "/oi": "OI",
+  "/oi/solutions": oiCopy[lang].solutions,
+  "/oi/templates": oiCopy[lang].templates,
   "/about": t.nav.about,
   "/notes": t.nav.notes,
   "/tags": t.nav.tags,
@@ -35,7 +39,7 @@ const breadcrumbs: { label: string; href: string }[] = [];
 let accumulated = "";
 for (const seg of segments) {
   accumulated += "/" + seg;
-  const label = ROUTE_LABELS[accumulated] || seg;
+  const label = ROUTE_LABELS[accumulated] || (accumulated.startsWith("/oi/") ? decodeURIComponent(seg) : seg);
   breadcrumbs.push({ label, href: `/${lang}${accumulated}/` });
 }
 

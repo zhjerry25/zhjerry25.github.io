@@ -1,0 +1,44 @@
+---
+import type { Lang } from "../../i18n/utils";
+import type { Entry, Kind } from "../../utils/oi/model";
+import { layoutGraph } from "../../utils/oi/layout.mjs";
+import SolutionGraph from "./SolutionGraph";
+import EntryList from "./EntryList.astro";
+import { copy } from "./copy";
+interface Props { entries: Entry[]; base: string; lang: Lang; kind: Kind; category?: string }
+const { entries, base, lang, kind, category } = Astro.props;
+const t = copy[lang];
+const subset = entries.filter(e => e.kind === kind && (!category || e.category === category || e.category.startsWith(category + "/")));
+const tags = [...new Set(subset.flatMap(e => e.tags))].sort();
+const items = subset.map(({ path, title, problemId, filename, tags, date }) => ({ path, title, problemId, filename, tags, date }));
+const groups = [...new Set(subset.map(e => e.category))].sort();
+---
+{!subset.length ? <div class="oi-empty"><h2>{t.empty}</h2></div> : kind === "solutions" && !category ? <>
+  <SolutionGraph client:load {base} {lang} items={items} graph={layoutGraph(items)} />
+</> : <section data-oi-filter>
+  {tags.length > 0 && <div class="oi-chips" role="group" aria-label={t.filterTags} hidden>
+    <button type="button" data-filter="" aria-pressed="true">{t.all}</button>
+    {tags.map(tag => <button type="button" data-filter={tag} aria-pressed="false">#{tag}</button>)}
+  </div>}
+  {groups.map(group => <section class="oi-section" data-oi-group>
+    <h2>{group || (kind === "templates" ? t.ungrouped : t.solutions)}</h2>
+    <EntryList entries={subset.filter(e => e.category === group)} {base} {lang} />
+  </section>)}
+</section>}
+<script>
+  for (const section of document.querySelectorAll("[data-oi-filter]")) {
+    const controls = section.querySelector<HTMLElement>(".oi-chips");
+    if (!controls) continue;
+    controls.hidden = false;
+    const filters = controls.querySelectorAll<HTMLButtonElement>("[data-filter]");
+    for (const filter of filters) filter.addEventListener("click", () => {
+      const tag = filter.dataset.filter!;
+      for (const link of filters) link.setAttribute("aria-pressed", String(link === filter));
+      for (const group of section.querySelectorAll<HTMLElement>("[data-oi-group]")) {
+        const rows = group.querySelectorAll<HTMLElement>("[data-oi-row]");
+        for (const row of rows) row.hidden = !!tag && !JSON.parse(row.dataset.tags!).includes(tag);
+        group.hidden = ![...rows].some(row => !row.hidden);
+      }
+    });
+  }
+</script>

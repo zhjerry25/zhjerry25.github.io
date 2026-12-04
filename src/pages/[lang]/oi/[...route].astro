@@ -1,0 +1,59 @@
+---
+import BaseLayout from "../../../layouts/Baselayout.astro";
+import Catalog from "../../../components/oi/Catalog.astro";
+import Detail from "../../../components/oi/Detail.astro";
+import { copy } from "../../../components/oi/copy";
+import { entries } from "../../../utils/oi/catalog";
+import type { Kind } from "../../../utils/oi/model";
+import { en } from "../../../i18n/en";
+import { zh } from "../../../i18n/zh";
+import type { Lang } from "../../../i18n/utils";
+import "../../../styles/oi.css";
+
+type Page =
+  | { view: "catalog"; kind: Kind; category?: string }
+  | { view: "entry"; path: string }
+  | { view: "root" };
+
+export function getStaticPaths() {
+  const paths = [];
+  const routes = new Map<string, Page>([
+    ["", { view: "root" }],
+    ["solutions", { view: "catalog", kind: "solutions" }],
+    ["templates", { view: "catalog", kind: "templates" }],
+  ]);
+  for (const entry of entries) {
+    let category = "";
+    for (const folder of entry.category.split("/").filter(Boolean)) {
+      category = category ? category + "/" + folder : folder;
+      const path = entry.kind + "/" + category;
+      if (routes.get(path)?.view === "entry") throw new Error("Conflicting OI route: " + path);
+      routes.set(path, { view: "catalog", kind: entry.kind, category });
+    }
+    if (routes.has(entry.path)) throw new Error("Conflicting OI route: " + entry.path);
+    routes.set(entry.path, { view: "entry", path: entry.path });
+  }
+  for (const [route, page] of routes) {
+    for (const lang of ["zh", "en"] as const) {
+      paths.push({ params: { lang, route: route || undefined }, props: { page } });
+    }
+  }
+  return paths;
+}
+
+const { lang } = Astro.params as { lang: Lang };
+const { page } = Astro.props as { page: Page };
+const base = "/" + lang + "/oi/";
+if (page.view === "root") return Astro.redirect(base + "solutions/");
+const t = copy[lang];
+const entry = page.view === "entry" ? entries.find(e => e.path === page.path)! : undefined;
+const title = page.view === "catalog" ? page.category || t[page.kind] : entry!.title;
+---
+<BaseLayout pageTitle={title} t={lang === "zh" ? zh : en} {lang} showTitle={false}
+  seoDescription={title + " · OI"} seoType={entry ? "article" : "website"}>
+  <div class="oi-page">
+    <span class="sr-only" data-pagefind-meta="title">{title}</span>
+    {page.view === "catalog" && <Catalog {entries} kind={page.kind} category={page.category} {base} {lang} />}
+    {entry && <Detail {entry} {entries} {lang} {base} />}
+  </div>
+</BaseLayout>
