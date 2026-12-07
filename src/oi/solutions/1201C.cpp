@@ -1,4 +1,5 @@
 // @tags binary search
+// @tags sort
 
 #include <vector>
 #include <iostream>
